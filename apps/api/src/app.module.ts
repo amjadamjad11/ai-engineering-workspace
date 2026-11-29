@@ -6,6 +6,7 @@ import { AppService } from './app.service';
 import { PrismaModule } from './database/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { OrganizationsModule } from './organizations/organizations.module';
+import { ProjectsModule } from './projects/projects.module';
 
 /**
  * AppModule — Root Application Module
@@ -51,6 +52,9 @@ import { OrganizationsModule } from './organizations/organizations.module';
 
     // OrganizationsModule: Core multi-tenant organization CRUD (Phase 4 Step 4.2)
     OrganizationsModule,
+
+    // ProjectsModule: Core multi-tenant project CRUD (Phase 4 Step 4.4.1)
+    ProjectsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

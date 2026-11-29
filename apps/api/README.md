@@ -623,3 +623,23 @@ Core organization lifecycle management is provided by `OrganizationsModule` (`ap
 ### 19.2. Transaction & Error Behavior
 - `POST /api/v1/organizations` runs inside a single `prisma.$transaction`, looking up the canonical `OWNER` system role (`name = 'OWNER', isSystemRole = true, organizationId = null`), creating the organization, and enrolling the creator as an `ACTIVE` `OrganizationMember`.
 - Duplicate `slug` (`P2002`) maps to `409 Conflict`. Empty `PATCH` payloads are rejected with `400 Bad Request`.
+
+---
+
+## 20. Projects Module (Phase 4, Step 4.4.1)
+
+Core project lifecycle management is provided by `ProjectsModule` (`apps/api/src/projects/`), scoped under `/api/v1/organizations/:orgId/projects`.
+
+### 20.1. Endpoints & Authorization
+| Method & Path | Guards | Access Requirement |
+|---|---|---|
+| `POST /api/v1/organizations/:orgId/projects` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard` | Any active organization member (creator enrolled as `ProjectRole.LEAD`) |
+| `GET /api/v1/organizations/:orgId/projects` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard` | Explicit `ProjectMember` OR `projects:read_all` / `projects:manage_all` |
+| `GET /api/v1/organizations/:orgId/projects/:projectId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectAccessGuard` | `@RequireProjectAccess('READ')` |
+| `PATCH /api/v1/organizations/:orgId/projects/:projectId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectAccessGuard` | `@RequireProjectAccess('GOVERN')` (`name` and `description` only) |
+| `DELETE /api/v1/organizations/:orgId/projects/:projectId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectAccessGuard` | `@RequireProjectAccess('GOVERN')` (soft-delete only) |
+
+### 20.2. Transaction & Lifecycle Behavior
+- `POST` runs inside `prisma.$transaction`, creating the project and enrolling the creator as `ProjectRole.LEAD`. Duplicate `(organizationId, slug)` (`P2002`) maps to `409 Conflict`.
+- `ARCHIVED` projects remain readable (`READ`) but governance (`PATCH` / `DELETE`) is blocked (`403 Forbidden`) by `ProjectAccessPolicy`.
+- Soft-deleted projects (`deletedAt !== null`) return `404 Not Found`.
