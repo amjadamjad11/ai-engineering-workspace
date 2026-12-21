@@ -5,13 +5,13 @@
 export interface Task {
   id: string;
   projectId: string;
-  milestoneId: string | null;
-  parentTaskId: string | null;
+  organizationId: string;
   taskNumber: number;
   title: string;
   description: string | null;
   status: TaskStatus;
   priority: TaskPriority;
+  assigneeMemberId: string | null;
   estimatedHours: number | null;
   dueDate: string | null;
   createdById: string | null;
@@ -37,23 +37,20 @@ export enum TaskPriority {
 
 export interface CreateTaskDto {
   title: string;
-  description?: string;
+  description?: string | null;
   priority?: TaskPriority;
   status?: TaskStatus;
-  milestoneId?: string;
-  parentTaskId?: string;
-  assigneeIds?: string[];
-  estimatedHours?: number;
-  dueDate?: string;
+  assigneeMemberId?: string | null;
+  estimatedHours?: number | null;
+  dueDate?: string | null;
 }
 
 export interface UpdateTaskDto {
   title?: string;
-  description?: string;
+  description?: string | null;
   status?: TaskStatus;
   priority?: TaskPriority;
-  milestoneId?: string | null;
-  assigneeIds?: string[];
+  assigneeMemberId?: string | null;
   estimatedHours?: number | null;
   dueDate?: string | null;
 }
@@ -66,9 +63,11 @@ export interface TaskComment {
   isAiGenerated: boolean;
   createdAt: string;
   updatedAt: string;
-  author?: {
+  author: {
+    id: string;
     fullName: string;
+    displayName: string | null;
     avatarUrl: string | null;
-  };
+  } | null;
 }
 

@@ -41,6 +41,13 @@ export interface ApiErrorResponse {
 
 export type ApiResult<T> = ApiResponse<T> | ApiErrorResponse;
 
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export enum ApiErrorCode {
   UNAUTHORIZED = 'UNAUTHORIZED',
   FORBIDDEN = 'FORBIDDEN',

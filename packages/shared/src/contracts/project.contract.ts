@@ -35,8 +35,10 @@ export interface ProjectMember {
   projectRole: ProjectMemberRole;
   createdAt: string;
   user: {
+    id: string;
     email: string;
     fullName: string;
+    displayName: string | null;
     avatarUrl: string | null;
   };
 }
@@ -50,6 +52,5 @@ export interface CreateProjectDto {
 export interface UpdateProjectDto {
   name?: string;
   description?: string;
-  status?: ProjectStatus;
 }
 
