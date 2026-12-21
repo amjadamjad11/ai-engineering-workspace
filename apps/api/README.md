@@ -654,3 +654,23 @@ Core project lifecycle management is provided by `ProjectsModule` (`apps/api/src
 
 - **Project Roles:** `LEAD`, `CONTRIBUTOR` (default on add), `VIEWER`.
 - **Final-LEAD Invariant:** Role demotion and member removal acquire a PostgreSQL `FOR UPDATE` row lock on the parent `projects` row inside `prisma.$transaction` before counting `LEAD`s, rejecting any concurrent or sequential attempt to remove/demote the final `LEAD` with `409 Conflict`.
+
+---
+
+## 21. Tasks Module (Phase 4, Step 4.6)
+
+Project-scoped task management is provided by `TasksModule` (`apps/api/src/tasks/`), nested under `/api/v1/organizations/:orgId/projects/:projectId/tasks`.
+
+### 21.1. Endpoints & Authorization
+| Method & Path | Guards | Role Requirement |
+|---|---|---|
+| `POST /api/v1/organizations/:orgId/projects/:projectId/tasks` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectTenantGuard` | `LEAD`, `CONTRIBUTOR` |
+| `GET /api/v1/organizations/:orgId/projects/:projectId/tasks` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectTenantGuard` | `LEAD`, `CONTRIBUTOR`, `VIEWER` |
+| `GET /api/v1/organizations/:orgId/projects/:projectId/tasks/:taskId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectTenantGuard` | `LEAD`, `CONTRIBUTOR`, `VIEWER` |
+| `PATCH /api/v1/organizations/:orgId/projects/:projectId/tasks/:taskId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectTenantGuard` | `LEAD`, `CONTRIBUTOR` |
+| `DELETE /api/v1/organizations/:orgId/projects/:projectId/tasks/:taskId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectTenantGuard` | `LEAD` only (`204 No Content`) |
+
+### 21.2. Behavior & Integrity
+- **Explicit Membership Required:** All task routes use `ProjectTenantGuard`; organization-wide permissions (`projects:read_all`, `projects:manage_all`) do not grant task execution access.
+- **Task Numbering & Archival:** Mutations acquire a `FOR UPDATE` lock on the parent `projects` row inside `prisma.$transaction`, rejecting `ARCHIVED` projects (`403 Forbidden`) and computing sequential `taskNumber` (`MAX(task_number) + 1`).
+- **Assignment & Deletion:** `assigneeMemberId` must belong to the same project with an `ACTIVE` organization membership (also enforced by `trg_validate_task_assignee_project`). Tasks are hard-deleted (matching the schema).

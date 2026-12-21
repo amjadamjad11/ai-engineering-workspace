@@ -7,6 +7,7 @@ import { PrismaModule } from './database/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { ProjectsModule } from './projects/projects.module';
+import { TasksModule } from './tasks/tasks.module';
 
 /**
  * AppModule — Root Application Module
@@ -55,6 +56,9 @@ import { ProjectsModule } from './projects/projects.module';
 
     // ProjectsModule: Core multi-tenant project CRUD (Phase 4 Step 4.4.1)
     ProjectsModule,
+
+    // TasksModule: Project-scoped task management (Phase 4 Step 4.6)
+    TasksModule,
   ],
   controllers: [AppController],
   providers: [AppService],
