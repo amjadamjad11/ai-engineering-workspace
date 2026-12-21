@@ -643,3 +643,14 @@ Core project lifecycle management is provided by `ProjectsModule` (`apps/api/src
 - `POST` runs inside `prisma.$transaction`, creating the project and enrolling the creator as `ProjectRole.LEAD`. Duplicate `(organizationId, slug)` (`P2002`) maps to `409 Conflict`.
 - `ARCHIVED` projects remain readable (`READ`) but governance (`PATCH` / `DELETE`) is blocked (`403 Forbidden`) by `ProjectAccessPolicy`.
 - Soft-deleted projects (`deletedAt !== null`) return `404 Not Found`.
+
+### 20.3. Project Membership Management (Phase 4, Step 4.5)
+| Method & Path | Guards | Access Requirement |
+|---|---|---|
+| `GET /api/v1/organizations/:orgId/projects/:projectId/members` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectAccessGuard` | `@RequireProjectAccess('READ')` |
+| `POST /api/v1/organizations/:orgId/projects/:projectId/members` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectAccessGuard` | `@RequireProjectAccess('MANAGE_MEMBERS')` |
+| `PATCH /api/v1/organizations/:orgId/projects/:projectId/members/:userId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectAccessGuard` | `@RequireProjectAccess('MANAGE_MEMBERS')` |
+| `DELETE /api/v1/organizations/:orgId/projects/:projectId/members/:userId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectAccessGuard` | `@RequireProjectAccess('MANAGE_MEMBERS')` |
+
+- **Project Roles:** `LEAD`, `CONTRIBUTOR` (default on add), `VIEWER`.
+- **Final-LEAD Invariant:** Role demotion and member removal acquire a PostgreSQL `FOR UPDATE` row lock on the parent `projects` row inside `prisma.$transaction` before counting `LEAD`s, rejecting any concurrent or sequential attempt to remove/demote the final `LEAD` with `409 Conflict`.
