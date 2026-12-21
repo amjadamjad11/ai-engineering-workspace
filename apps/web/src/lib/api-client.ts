@@ -3,8 +3,8 @@ import type {
   ApiErrorResponse,
   ApiResponse,
 } from '@ai-workspace/shared';
-import { getPublicEnv } from '@/lib/env';
-import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { getPublicEnv } from './env';
+import { getSupabaseBrowserClient } from './supabase/client';
 
 export class ApiClientError extends Error {
   readonly status: number;
@@ -32,6 +32,7 @@ export interface ApiRequestOptions {
   body?: unknown;
   headers?: HeadersInit;
   signal?: AbortSignal;
+  getAccessToken?: () => Promise<string | null>;
 }
 
 export async function apiRequest<T>(
@@ -49,14 +50,21 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  if (typeof window !== 'undefined' && !headers.has('Authorization')) {
-    const supabase = getSupabaseBrowserClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+  if (!headers.has('Authorization')) {
+    if (options.getAccessToken) {
+      const token = await options.getAccessToken();
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+    } else if (typeof window !== 'undefined') {
+      const supabase = getSupabaseBrowserClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
-    if (session?.access_token) {
-      headers.set('Authorization', `Bearer ${session.access_token}`);
+      if (session?.access_token) {
+        headers.set('Authorization', `Bearer ${session.access_token}`);
+      }
     }
   }
 
