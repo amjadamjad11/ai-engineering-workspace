@@ -674,3 +674,22 @@ Project-scoped task management is provided by `TasksModule` (`apps/api/src/tasks
 - **Explicit Membership Required:** All task routes use `ProjectTenantGuard`; organization-wide permissions (`projects:read_all`, `projects:manage_all`) do not grant task execution access.
 - **Task Numbering & Archival:** Mutations acquire a `FOR UPDATE` lock on the parent `projects` row inside `prisma.$transaction`, rejecting `ARCHIVED` projects (`403 Forbidden`) and computing sequential `taskNumber` (`MAX(task_number) + 1`).
 - **Assignment & Deletion:** `assigneeMemberId` must belong to the same project with an `ACTIVE` organization membership (also enforced by `trg_validate_task_assignee_project`). Tasks are hard-deleted (matching the schema).
+
+---
+
+## 22. Task Comments Module (Phase 4, Step 4.7)
+
+Task-scoped comments are provided by `TaskCommentsModule` (`apps/api/src/task-comments/`), nested under `/api/v1/organizations/:orgId/projects/:projectId/tasks/:taskId/comments`.
+
+### 22.1. Endpoints & Authorization
+| Method & Path | Guards | Role Requirement |
+|---|---|---|
+| `GET /comments` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectTenantGuard` | `LEAD`, `CONTRIBUTOR`, `VIEWER` |
+| `POST /comments` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectTenantGuard` | `LEAD`, `CONTRIBUTOR` (`isAiGenerated: false`) |
+| `PATCH /comments/:commentId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectTenantGuard` | Comment author only (`LEAD` or `CONTRIBUTOR`) |
+| `DELETE /comments/:commentId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard`, `ProjectTenantGuard` | Comment author (`LEAD`/`CONTRIBUTOR`) or project `LEAD` (`204 No Content`) |
+
+### 22.2. Validation, Ordering & Lifecycle
+- **Content:** Required, trimmed, 1–10,000 characters.
+- **Pagination & Sorting:** `limit` default 50 (max 100), `offset` default 0, ordered ascending by `createdAt`, then `id`.
+- **Lifecycle:** Hard-delete only. `ARCHIVED` projects allow reads (`GET`) and block mutations (`403 Forbidden`).
