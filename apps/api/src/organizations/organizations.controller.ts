@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -18,6 +19,7 @@ import { UserStatusGuard } from '../auth/guards/user-status.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { OrgContext } from '../auth/interfaces/org-context.interface';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
+import { ListOrgMembersQueryDto } from './dto/list-org-members-query.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { OrganizationsService } from './organizations.service';
 
@@ -49,6 +51,16 @@ export class OrganizationsController {
   @ApiOperation({ summary: 'Get organization details' })
   findOne(@Req() req: { orgContext: OrgContext }) {
     return this.organizationsService.findOne(req.orgContext);
+  }
+
+  @Get(':orgId/members')
+  @UseGuards(JwtAuthGuard, UserStatusGuard, OrgTenantGuard)
+  @ApiOperation({ summary: 'List active organization members' })
+  listMembers(
+    @Req() req: { orgContext: OrgContext },
+    @Query() query: ListOrgMembersQueryDto,
+  ) {
+    return this.organizationsService.listMembers(req.orgContext, query);
   }
 
   @Patch(':orgId')

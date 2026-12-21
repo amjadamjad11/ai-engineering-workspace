@@ -205,4 +205,52 @@ test('OrganizationsService — Unit Suite', async (t) => {
       NotFoundException,
     );
   });
+
+  await t.test('8. listMembers() enforces ACTIVE filters, search, pagination, ordering, and mapping', async () => {
+    let findManyArgs = null;
+    let countArgs = null;
+    const prisma = {
+      organizationMember: {
+        findMany: async (args) => {
+          findManyArgs = args;
+          return [
+            {
+              id: MEMBER_ID,
+              userId: USER_ID,
+              joinedAt: null,
+              role: { name: 'MEMBER' },
+              user: {
+                id: USER_ID,
+                email: 'alice@test.local',
+                fullName: 'Alice',
+                displayName: null,
+                avatarUrl: null,
+              },
+            },
+          ];
+        },
+        count: async (args) => {
+          countArgs = args;
+          return 1;
+        },
+      },
+    };
+
+    const service = new OrganizationsService(prisma);
+    const res = await service.listMembers(
+      { organizationId: ORG_ID, organizationMemberId: MEMBER_ID },
+      { search: '  alice  ', limit: 10, offset: 5 },
+    );
+
+    assert.equal(res.total, 1);
+    assert.equal(res.limit, 10);
+    assert.equal(res.offset, 5);
+    assert.equal(res.items[0].joinedAt, null);
+    assert.equal(res.items[0].roleName, 'MEMBER');
+    assert.deepEqual(findManyArgs.where, countArgs.where);
+    assert.equal(findManyArgs.where.status, OrgMemberStatus.ACTIVE);
+    assert.equal(findManyArgs.where.user.status, 'ACTIVE');
+    assert.deepEqual(findManyArgs.orderBy, [{ user: { fullName: 'asc' } }, { id: 'asc' }]);
+    assert.equal(findManyArgs.where.user.OR[0].email.contains, 'alice');
+  });
 });

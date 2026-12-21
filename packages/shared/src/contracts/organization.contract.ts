@@ -42,6 +42,20 @@ export interface OrganizationMember {
   createdAt: string;
 }
 
+export interface OrgMemberSummary {
+  id: string;
+  userId: string;
+  roleName: string;
+  joinedAt: string | null;
+  user: {
+    id: string;
+    email: string;
+    fullName: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+  };
+}
+
 export enum OrgMemberStatus {
   INVITED = 'INVITED',
   ACTIVE = 'ACTIVE',

@@ -617,6 +617,7 @@ Core organization lifecycle management is provided by `OrganizationsModule` (`ap
 | `POST /api/v1/organizations` | `JwtAuthGuard`, `UserStatusGuard` | Any active user (enrolled as `OWNER`) |
 | `GET /api/v1/organizations` | `JwtAuthGuard`, `UserStatusGuard` | Active member orgs only (`deletedAt: null`) |
 | `GET /api/v1/organizations/:orgId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard` | Active organization member |
+| `GET /api/v1/organizations/:orgId/members` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard` | Active organization member (`search?`, `limit?` default 50 max 100, `offset?` default 0) |
 | `PATCH /api/v1/organizations/:orgId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard` | Canonical `OWNER` or `ADMIN` |
 | `DELETE /api/v1/organizations/:orgId` | `JwtAuthGuard`, `UserStatusGuard`, `OrgTenantGuard` | Canonical `OWNER` only (soft-delete) |
 

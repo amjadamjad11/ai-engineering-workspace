@@ -6,11 +6,16 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import { OrgMemberStatus, Prisma } from '@prisma/client';
-import { Organization } from '@ai-workspace/shared';
+import { OrgMemberStatus, Prisma, UserStatus } from '@prisma/client';
+import {
+  Organization,
+  OrgMemberSummary,
+  PaginatedResult,
+} from '@ai-workspace/shared';
 import { PrismaService } from '../database/prisma.service';
 import { OrgContext } from '../auth/interfaces/org-context.interface';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
+import { ListOrgMembersQueryDto } from './dto/list-org-members-query.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 
 function toOrganizationContract(org: {
@@ -178,6 +183,70 @@ export class OrganizationsService {
     if (result.count === 0) {
       throw new NotFoundException('Organization not found.');
     }
+  }
+
+  async listMembers(
+    orgContext: OrgContext,
+    query: ListOrgMembersQueryDto,
+  ): Promise<PaginatedResult<OrgMemberSummary>> {
+    const limit = query.limit ?? 50;
+    const offset = query.offset ?? 0;
+    const search = query.search?.trim();
+
+    const where: Prisma.OrganizationMemberWhereInput = {
+      organizationId: orgContext.organizationId,
+      status: OrgMemberStatus.ACTIVE,
+      user: {
+        status: UserStatus.ACTIVE,
+        ...(search
+          ? {
+              OR: [
+                { email: { contains: search, mode: 'insensitive' } },
+                { fullName: { contains: search, mode: 'insensitive' } },
+                { displayName: { contains: search, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
+    };
+
+    const [rows, total] = await Promise.all([
+      this.prisma.organizationMember.findMany({
+        where,
+        select: {
+          id: true,
+          userId: true,
+          joinedAt: true,
+          role: { select: { name: true } },
+          user: {
+            select: {
+              id: true,
+              email: true,
+              fullName: true,
+              displayName: true,
+              avatarUrl: true,
+            },
+          },
+        },
+        orderBy: [{ user: { fullName: 'asc' } }, { id: 'asc' }],
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.organizationMember.count({ where }),
+    ]);
+
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        userId: row.userId,
+        roleName: row.role.name,
+        joinedAt: row.joinedAt ? row.joinedAt.toISOString() : null,
+        user: row.user,
+      })),
+      total,
+      limit,
+      offset,
+    };
   }
 
   private async assertCanonicalRole(

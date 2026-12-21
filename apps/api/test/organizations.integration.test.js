@@ -297,6 +297,51 @@ test('OrganizationsModule — Disposable PostgreSQL Integration Suite', async (t
       const listA = await service.findAllForUser(userA);
       assert.equal(listA.length, 0);
     });
+
+    await t.test('6. listMembers() filters active members/profiles, supports search & pagination, and isolates orgs', async () => {
+      const { ValidationPipe } = require('@nestjs/common');
+      const { ListOrgMembersQueryDto } = require('../src/organizations/dto/list-org-members-query.dto');
+      const org2 = await service.create(userA, { name: 'Members Org', slug: 'members-org' });
+      const memberRole = await prisma.role.findFirst({
+        where: { name: 'MEMBER', isSystemRole: true, organizationId: null },
+      });
+      const invitedId = '30000000-0000-4000-8000-000000000003';
+      const inactiveUserId = '40000000-0000-4000-8000-000000000004';
+      await prisma.profile.createMany({
+        data: [
+          { id: invitedId, email: 'invited@test.local', fullName: 'Invited User', status: UserStatus.ACTIVE },
+          { id: inactiveUserId, email: 'inactive@test.local', fullName: 'Inactive User', status: UserStatus.INACTIVE },
+        ],
+      });
+      await prisma.organizationMember.createMany({
+        data: [
+          { organizationId: org2.id, userId: userB, roleId: memberRole.id, status: OrgMemberStatus.ACTIVE },
+          { organizationId: org2.id, userId: invitedId, roleId: memberRole.id, status: OrgMemberStatus.INVITED },
+          { organizationId: org2.id, userId: inactiveUserId, roleId: memberRole.id, status: OrgMemberStatus.ACTIVE },
+        ],
+      });
+
+      const reqA = { user: { id: userA }, params: { orgId: org2.id } };
+      await orgTenantGuard.canActivate({
+        getHandler: () => ({}),
+        getClass: () => ({}),
+        switchToHttp: () => ({ getRequest: () => reqA }),
+      });
+
+      const allActive = await service.listMembers(reqA.orgContext, {});
+      assert.equal(allActive.total, 2);
+      assert.equal(allActive.limit, 50);
+      assert.equal(allActive.offset, 0);
+
+      const searched = await service.listMembers(reqA.orgContext, { search: 'userb' });
+      assert.equal(searched.total, 1);
+      assert.equal(searched.items[0].userId, userB);
+
+      const pipe = new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true });
+      await assert.rejects(
+        () => pipe.transform({ limit: '0' }, { type: 'query', metatype: ListOrgMembersQueryDto }),
+      );
+    });
   } finally {
     if (prisma) {
       await prisma.$disconnect().catch(() => {});
