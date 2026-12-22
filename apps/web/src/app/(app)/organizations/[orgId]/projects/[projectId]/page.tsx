@@ -173,15 +173,18 @@ export default function ProjectDetailPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
+        <Link
+          href={`/organizations/${orgId}/projects/${projectId}/members`}
+          className="block rounded-xl border border-slate-800 bg-slate-900/40 p-5 transition hover:border-sky-500/50 hover:bg-slate-900/70"
+        >
           <div className="flex items-center gap-2 text-white">
             <Users className="h-4 w-4 text-sky-400" />
             <h2 className="text-sm font-medium">Members</h2>
           </div>
           <p className="mt-2 text-xs text-slate-400">
-            Project membership management is coming in Step 5.5.
+            View and manage project members and roles.
           </p>
-        </div>
+        </Link>
         <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
           <div className="flex items-center gap-2 text-white">
             <CheckSquare className="h-4 w-4 text-sky-400" />
